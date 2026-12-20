@@ -1,35 +1,62 @@
 # k-async-once
 
-K0148 · 单次初始化 · **v0.2.0** · K `>=0.8.5` · [MIT](LICENSE) · [生态目录](https://github.com/kense-labs/kense/tree/main/ecosystem)
+English | [简体中文](README.zh-CN.md)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![K >= 0.8.5](https://img.shields.io/badge/K-%3E%3D0.8.5-0f766e.svg)](https://github.com/kense-labs/klang) [![Version](https://img.shields.io/badge/version-v0.2.1-1d4ed8.svg)](CHANGELOG.md) [![E2E Coverage](https://img.shields.io/badge/E2E%20Coverage-100.00%25-16a34a.svg)](tests/e2e.k) [![TLC Verified](https://img.shields.io/badge/TLC%201.7.4-PASS%20x2-16a34a.svg)](verification/README.md)
+
+**K0148** · Pure-K **单次初始化** library (`基础库 / 并发调度`) for the [Kense K Language Ecosystem](https://github.com/kense-labs/kense/tree/main/ecosystem).
+
+## Overview
 
 通过 K 异步通道串行化延迟启动的初始化任务，缓存第一个成功 i64 值，取消未用的任务，失败或执行中取消后归还状态供重试。由调用方在任务排空后显式关闭。不处理初始化器的外部副作用、递归自等待或关闭与发布并发。
 
-## 架构与安装
+## Architecture
 
-公开接口与实现位于 [`async_once.k`](async_once.k)。
+- **Single-Module Facade**: [`async_once.k`](async_once.k) (`namespace async_once;`) provides the complete self-contained pure-K implementation.
+- **Zero Native/FFI Dependencies**: 100% pure K (`>=0.8.5`), offline-lockable via `k.kcl` + `k.lock`.
 
-在消费项目运行以下命令安装并锁定兼容版本，随后在源码中 `import async_once;`：
+## Installation & Usage
+
+Install via the K package manager (`k >= 0.8.5`) with SemVer range resolution:
 
 ```sh
-k add kense-labs/k-async-once --version "^0.2.0"
+k add kense-labs/k-async-once --version "^0.2.1"
 k lock
 k audit
 ```
 
-## 本地验证与版本演进
+Import the root module in your K source file:
 
-[实现](async_once.k) · [端到端测试](tests/e2e.k) · [形式化验证与反例](verification/README.md) · [变更日志](CHANGELOG.md)
+```k
+import async_once;
+```
+
+See [`tests/e2e.k`](tests/e2e.k) for complete runnable end-to-end examples covering normal flows, error diagnostics, and isolated replay.
+
+## Verification & Quality Gates
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| Pure-K Purity | **PASS** (zero FFI / foreign code) | [`async_once.k`](async_once.k) |
+| End-to-End Tests | **PASS** (**100.00%** `.k` line coverage via `clang --coverage` + `llvm-cov`) | [`tests/e2e.k`](tests/e2e.k) |
+| Formal Verification | **PASS x2** (256 bounded observations, TLC 1.7.4 `Prefix` & `Full`, `able-to-fail`, `escape-hatches: 0`) | [`verification/README.md`](verification/README.md) |
+| Mutation Testing | **KILLED** (single-site source mutant caught with recorded counterexample) | [`verification/contract.json`](verification/contract.json) |
+| Package & SemVer | **PASS** (`k lock`, `k audit`, `k build`, `k publish --dry-run`, consumer install verified) | [`k.kcl`](k.kcl) · [`CHANGELOG.md`](CHANGELOG.md) |
+
+Run all checks locally:
 
 ```sh
 k task ci
-# 或分步执行：
-k install --locked --offline
-k test --locked --offline
-k verify
-k build --locked --offline
-k publish --dry-run
 ```
 
-验证域：两个不同成功值、失败、关闭四种操作的全部四步序列，对照首个成功值检查初始化标记、缓存、失败和关闭。端到端另测初始化中途取消、失败重试、三项并发请求的实际执行次数及重复关闭。
+Verification domain: 两个不同成功值、失败、关闭四种操作的全部四步序列，对照首个成功值检查初始化标记、缓存、失败和关闭。端到端另测初始化中途取消、失败重试、三项并发请求的实际执行次数及重复关闭。
 
-[设计](DESIGN.md)、[接口草案](API.md)与[验收规划](ACCEPTANCE.md)保留立项约定；版本演进遵循 [SemVer 2.0.0](https://github.com/kense-labs/kense/blob/main/ecosystem/VERSIONING.md)。
+## Versioning & Documentation
+
+This package follows [SemVer 2.0.0](https://semver.org/) and the [K Ecosystem Versioning Policy](https://github.com/kense-labs/kense/blob/main/ecosystem/VERSIONING.md).
+
+- [CHANGELOG](CHANGELOG.md) · [Architecture & Design](DESIGN.md) · [API Specification](API.md) · [Acceptance Criteria](ACCEPTANCE.md)
+
+## License
+
+Licensed under the [MIT License](LICENSE).
