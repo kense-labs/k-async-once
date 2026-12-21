@@ -2,6 +2,11 @@
 
 All notable changes to `k-async-once` follow [SemVer 2.0.0](https://semver.org/) and the K ecosystem versioning policy.
 
+## [0.3.0] - 2026-12-21
+
+### Added
+- Added `is_open`, `try_get`, `is_initialized`, and `set_once` to `async_once`.
+
 ## [0.2.2] - 2026-12-21
 
 ### Performance & Verification

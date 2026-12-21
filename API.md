@@ -1,15 +1,20 @@
-# 单次初始化接口草案
+# async_once API
 
-建议导入名为 `async_once`。以下为讨论用伪签名，未承诺 K ABI。
+Namespace: `async_once`
 
-```text
-init_once(input, options) -> Result
-once_diagnostic(error) -> Diagnostic
-```
+## Types
 
-| 契约 | 含义 |
-| --- | --- |
-| 输入 | 任务与调度事件，首个夹具使用「为单次初始化构造最小有效任务与调度事件，调用 init_once。对照组覆盖一个已完成任务和两个等待任务」 |
-| 成功 | 返回完成或取消结果，可按[验收用例](ACCEPTANCE.md)复核 |
-| 失败 | 保留错误分类和出错上下文。取消竞争后不得重复通知 |
-| 生命周期 | 调用方持有输入。跨调用保存的数据须显式复制或转移所有权 |
+- `struct State` — Internal one-shot cell state (`ready`, `value`).
+- `struct Once` — Handle to an async one-shot initialization cell.
+- `struct Result` — Outcome of an initialization attempt (`status`: `0` ok, `1` closed, `2` initializer failed; `value`; `initialized`).
+
+## Functions
+
+- `once_diagnostic(rc: i64) -> const u8[:]` — Human-readable diagnostic for `Result.status`.
+- `is_open(o: Once&) -> bool` — Return `true` if the `Once` handle is open.
+- `open_once() -> Once` — Create a new uninitialized `Once` cell.
+- `close_once(o: Once&) -> bool` — Close and release the `Once` cell.
+- `try_get(o: Once) -> i64, bool` — Non-blocking read of the initialized value.
+- `is_initialized(o: Once) -> bool` — Non-blocking check whether a value has been initialized.
+- `set_once(o: Once, value: i64) -> Result` — Synchronously initialize the cell with `value` if not yet initialized.
+- `init_once(o: Once, initializer: task<i64, bool>) -> Result` (async) — Run `initializer` at most once across concurrent callers, caching the first successful result.
