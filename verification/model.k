@@ -3,7 +3,8 @@ import async_once from "..";
 fn law(index: i64, expected: bool, actual: bool, post: bool) {
     print(index, " ", if expected { 1 } else { 0 }, " ", if actual { 1 } else { 0 }, " ", if post { 1 } else { 0 });
 }
-fn main() {
+async fn initialize(v: i64, ok: bool) -> i64, bool { return v, ok; }
+async fn main() {
     for mask in 256 {
         var o = async_once::open_once(); var cached = 0; var ok = async_once::is_open(o) && !async_once::is_initialized(o); var want = false; var actual = false; var closed = false;
         for j in 4 {
@@ -24,5 +25,19 @@ fn main() {
         }
         if !closed { async_once::close_once(o); }
         law(mask, want, actual, ok && !async_once::is_open(o));
+    }
+
+    // Successful publication is observable both by try_get and the next initializer.
+    for first in 2 {
+        var o = async_once::open_once();
+        let a = await async_once::init_once(o, initialize(41, first == 1));
+        let value, ready = async_once::try_get(o);
+        let b = await async_once::init_once(o, initialize(42, true));
+        let final_value, final_ready = async_once::try_get(o);
+        let expected = if first == 1 { 41 } else { 42 };
+        let first_ok = if first == 1 { a.status == 0 && a.initialized && value == 41 } else { a.status == 2 && !a.initialized };
+        let ok = first_ok && b.status == 0 && b.initialized == (first == 0) && b.value == expected && final_ready && final_value == expected;
+        let closed_ok = async_once::close_once(o);
+        law(256 + first, first == 1, ready, ok && closed_ok);
     }
 }
